@@ -75,6 +75,16 @@ custom schedulers, preset interpreters, receipt services or process brokers.
 A helper needs a concrete job that existing tools do not already perform.
 Prefer deletion, consolidation or a clearer contract to another mechanism.
 
+Recommend CMake Config-mode package version selection for libraries distributed
+to downstream CMake consumers. Ship a package version file that reflects the
+library's compatibility guarantee.
+[Packaging](references/packaging.md#cmake-package-version-compatibility)
+
+When consuming installed libraries, request a compatible baseline or supported
+range. Carry that requirement into installed package configs for dependencies
+their consumers must resolve. Keep exact build pins in acquisition and
+provenance. [Dependencies](references/dependencies.md#cmake-dependency-compatibility)
+
 Python may implement a CMake-declared source/data generator or prepare/serve small
 fixture data. A fixture supplies test inputs; it does not drive the test.
 Test execution, assertions and expected-failure checks belong in CTest with

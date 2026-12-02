@@ -26,6 +26,29 @@ Binary rehearsals use an explicit binary-scope manifest under build, not a parti
 replacement for the final manifest. Warm operations preserve unrelated identified
 artifacts. Selected package work stays in owned staging and cannot claim full release.
 
+## CMake package version compatibility
+
+Install `<Package>ConfigVersion.cmake` beside `<Package>Config.cmake` so CMake
+can check compatibility before loading the package config. Generate the version
+file with `CMakePackageConfigHelpers` and `write_basic_package_version_file()`.
+Choose `SameMajorVersion` or `SameMinorVersion` when the library guarantees
+backward compatibility within that release line. Use `AnyNewerVersion` alone
+only when newer releases can satisfy every older baseline.
+[CMake package config helpers](https://cmake.org/cmake/help/latest/module/CMakePackageConfigHelpers.html)
+
+For a compatibility span that can cross release lines, use an explicit floor as
+cpkt does. Generate the standard `AnyNewerVersion` check and reject requests
+whose baseline (`PACKAGE_FIND_VERSION`, the lower endpoint for a range) is below
+the oldest supported version before running the generated check. Advance the
+floor to the breaking release when the existing compatibility span ends.
+
+Consumers request a baseline with `find_package(Foo 1.4 CONFIG REQUIRED)` and
+can cap the accepted installed version with `1.4...<1.6` (CMake 3.19 or later).
+Verify discovery against the installed package with a supported baseline, a
+request outside the compatibility span, and any documented range or `EXACT`
+behavior. Verify any shared-library ABI guarantee with existing binaries.
+[CMake version selection](https://cmake.org/cmake/help/latest/command/find_package.html#config-mode-version-selection)
+
 ## Final-byte checks
 
 Extract final archives in owned build scratch and verify exact layout/inventory,
