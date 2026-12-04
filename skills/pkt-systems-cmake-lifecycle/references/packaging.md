@@ -40,16 +40,16 @@ only when newer releases can satisfy every older baseline.
 
 For a compatibility span that can cross release lines, use an explicit floor as
 cpkt does. Generate the standard `AnyNewerVersion` check and reject requests
-whose baseline (`PACKAGE_FIND_VERSION`, the lower endpoint for a range) is below
-the oldest supported version before running the generated check. Advance the
-floor to the breaking release when the existing compatibility span ends.
+whose baseline (`PACKAGE_FIND_VERSION`) is below the oldest supported version
+before running the generated check. Advance the floor to the breaking release
+when the existing compatibility span ends.
 
-Consumers request a baseline with `find_package(Foo 1.4 CONFIG REQUIRED)` and
-can cap the accepted installed version with `1.4...<1.6` (CMake 3.19 or later).
-Verify discovery against the installed package with a supported baseline, a
-request outside the compatibility span, and any documented range or `EXACT`
-behavior. Verify any shared-library ABI guarantee with the declared binary
-compatibility inputs.
+Consumers request a minimum with `find_package(Foo 1.4 CONFIG REQUIRED)`.
+The provider's version file evaluates its own compatibility guarantee. Verify
+discovery with a supported baseline and a request the installed package cannot
+satisfy. Verify any shared-library ABI guarantee with the declared binary
+compatibility inputs. Apply the [dependency version floor contract](dependencies.md#installed-dependency-version-floors)
+to requirements shipped in consumer metadata.
 [CMake version selection](https://cmake.org/cmake/help/latest/command/find_package.html#config-mode-version-selection)
 
 ## Final-byte checks

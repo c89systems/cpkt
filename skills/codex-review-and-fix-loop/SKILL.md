@@ -15,7 +15,7 @@ Turn a Codex review into a safe, evidence-backed remediation goal. Each complete
 
 Use this skill when the developer asks to:
 
-- run `codex review` and fix its findings;
+- run a Codex review and fix its findings;
 - review a branch or working tree against the default branch;
 - address actionable review comments while preserving repository invariants;
 - re-review a change after fixing review findings.
@@ -46,7 +46,7 @@ Outputs:
 
 # Preconditions and Scope
 
-1. Read repository instructions and identify the branch under review. Determine the canonical default-branch name from `refs/remotes/origin/HEAD`, removing the `origin/` prefix; if unavailable, use the repository's documented default, then a local `main` or `master` fallback. The result must be a branch name such as `main`, `trunk`, or `master`. If it remains ambiguous, ask the developer before running the review. Require a matching local branch at `refs/heads/<default-branch>`; if it is absent, pause and ask the developer rather than fetching or substituting a remote-tracking ref. Record `git rev-parse <default-branch>` as the expected default-branch tip; this pins the review scope without passing a SHA to `--base`.
+1. Read repository instructions and identify the branch under review. Determine the canonical default-branch name from `refs/remotes/origin/HEAD`, removing the `origin/` prefix; if unavailable, use the repository's documented default, then a local `main` or `master` fallback. The result must be a branch name such as `main`, `trunk`, or `master`. If it remains ambiguous, ask the developer before running the review. Require a matching local branch at `refs/heads/<default-branch>`; if it is absent, pause and ask the developer rather than fetching or substituting a remote-tracking ref. Record the local branch's commit as the expected default-branch tip.
 2. Determine the checked-out branch with `git symbolic-ref --quiet --short HEAD` and record it as the topic branch for this loop. Record `git rev-parse HEAD` as the expected `HEAD` commit. A non-zero symbolic-ref result means `HEAD` is detached: stop dependent review work and ask the developer to check out or name the intended topic branch. If `HEAD` is on the resolved default branch, also stop dependent review work and ask the developer to switch to or name the intended topic branch. For normal branch-review scope, require `git merge-base <expected-default-branch-tip> <expected-HEAD>` to return a merge base. If it does not, pause and ask for the intended baseline rather than reviewing unrelated histories. Do not require the current default-branch tip to be an ancestor: a valid topic branch can predate newer default-branch commits. Do not run review or create remediation commits while `HEAD` is detached or on the default branch unless the developer explicitly directs it.
 3. Capture a preflight snapshot with `git status --porcelain=v1 -uall`, recording pre-existing staged paths separately, and inspect the diff against the default branch. Establish and track which files the loop owns before editing. Preserve pre-existing or unrelated working-tree changes; do not stage them. If an owned fix overlaps another developer's uncommitted or staged work, ask before staging or committing that file.
 4. Discover the relevant build, test, lint, documentation, supported-platform, and performance instructions from repository documentation and CI configuration. Read any existing review-exception records before triage.
@@ -66,54 +66,32 @@ If Goal mode is not available in the client/session, run this same procedure as 
 
 # Review Execution
 
-Run every `codex review` through the coding harness's managed terminal/session facility, not a `pty: true` execution. A review can run much longer than a normal command wait, so launch it once and follow the returned terminal session with the harness's wait/poll mechanism. Do not start a second review while waiting for the first, and do not use global process-table commands to infer its status.
+Run the [Daybreak review script](scripts/daybreak-review.sh) from the selected repository. It runs `codex exec` with `gpt-6-sol`, `xhigh` reasoning, and Daybreak enabled. It replaces the default model instructions with the [native Codex review rubric](references/upstream-codex/rubric.md) and gives the reviewer workspace write access for ordinary build and test outputs. The rubric comes from OpenAI Codex revision `460c589244808f6be679cffa15570af94b8c35df` under `codex-rs/prompts/templates/review/rubric.md`. See the accompanying [Apache 2.0 license](references/upstream-codex/LICENSE) and [notice](references/upstream-codex/NOTICE).
 
-Capture both output streams in a unique temporary file, retain that file until the findings have been triaged, and inspect it after the terminal session completes. For example:
+Use the coding harness's managed terminal session with PTY allocation disabled. Launch one review and follow the same session through completion. Keep both output streams in a unique temporary log and capture the final reviewer message separately for JSON triage. In the example, `$review_runner` is the absolute path to the script beside this skill and `$default_branch` is the resolved local default branch.
 
 ```sh
 review_log="$(mktemp "${TMPDIR:-/tmp}/codex-review.XXXXXX.log")"
-if codex review -c model=gpt-6.2-sol -c model_reasoning_effort=high --base <default-branch> >"$review_log" 2>&1; then
+review_result="$review_log.result.json"
+if bash "$review_runner" --base "$default_branch" \
+  --output-last-message "$review_result" >"$review_log" 2>&1; then
   review_exit=0
 else
   review_exit=$?
 fi
 ```
 
-When the harness reports that the terminal is still running, wait on that same session in intervals no longer than 60 seconds. Once it finishes, read `"$review_log"`, preserve it while reporting any failure, and remove it only after its contents are no longer needed. Never silently substitute a different model or reasoning effort.
+When the harness reports that the terminal is still running, wait on that same session in intervals no longer than 60 seconds. Read the log and result after it finishes, retain them through triage and failure reporting, then remove them when they are no longer needed.
 
-Always triage the completed log before acting on `review_exit`. A non-zero exit with a complete, parseable reviewer report still requires normal finding triage. Treat the review as a tool failure only when the log lacks a complete reviewer result or shows an execution, authentication, or base-branch error.
+Always triage the completed log and result before acting on `review_exit`. A non-zero exit with a complete, parseable reviewer report still requires normal finding triage. Treat a missing or invalid result, or an execution, authentication, or base-branch error, as a tool failure.
 
-For the normal branch-review scope, run the prescribed command without a positional prompt. The CLI does not allow a positional custom review prompt together with `--base`.
+The normal review compares the checkout to the merge base of `HEAD` and the local default branch. For explicitly requested whole-codebase review, add `--from-scratch` to the same invocation. The script then requires full Git history and compares against the default branch's sole root commit. If that baseline cannot be resolved, report the error and ask for direction before continuing.
 
-For the explicit from-scratch whole-codebase scope, first require a complete local history:
-
-```sh
-git rev-parse --is-shallow-repository
-```
-
-Continue only when it prints `false`. Then find the default branch's first commit with:
-
-```sh
-first_commit=$(git rev-list --max-parents=0 <default-branch>)
-```
-
-Require exactly one result. If the repository is shallow, the default branch is unavailable locally, or there are multiple root commits, pause and ask the developer to provide the intended baseline. Do not infer or fetch a baseline without direction.
-
-Use the same model and reasoning configuration, omit `--base`, and pass only this positional custom review prompt within the same temporary-output capture wrapper:
-
-```sh
-codex review -c model=gpt-6.2-sol -c model_reasoning_effort=high \
-  "changes against $first_commit" \
-  >"$review_log" 2>&1
-```
-
-Use `--base` only for normal branch-review scope, passing the canonical branch name such as `main`, `trunk`, or `master`. In from-scratch scope, do not pass `--base`; the first-commit SHA belongs only in the `changes against <SHA>` prompt.
-
-Record the selected scope with every review log and in closeout: `normal` plus the default branch name, or `from-scratch` plus the default branch name and `first_commit` SHA.
+Record the scope, default branch and tip, and comparison commit printed by the script in the review log and closeout.
 
 # Procedure
 
-1. Immediately before every review, confirm `HEAD` is attached to the recorded topic branch, is not on the default branch, and that `git rev-parse HEAD` equals the expected `HEAD` commit. Also confirm `git rev-parse <default-branch>` equals the recorded default-branch tip. If either commit differs, another process may have changed the review scope: stop dependent review work and ask the developer how to proceed. Run the required review from the repository root with the execution method above. For normal scope, use the prescribed command exactly, passing only the canonical branch name—such as `main`, `trunk`, or `master`—to `--base`; never substitute a SHA, `origin/<branch>`, or another commit ref. For from-scratch scope, which must be explicitly requested, omit `--base`, resolve the default branch's first commit, and use only the `changes against <SHA>` prompt specified above. If the CLI, authentication, or required branch information is unavailable, report the blocker and the command/error; do not claim a review occurred.
+1. Immediately before every review, confirm `HEAD` is attached to the recorded topic branch, is not on the default branch, and that `git rev-parse HEAD` equals the expected `HEAD` commit. Also confirm the local default branch matches its recorded tip. If either commit differs, another process may have changed the review scope: stop dependent review work and ask the developer how to proceed. Run the Daybreak review script from the repository root with the resolved default branch name and the selected scope. If the CLI, authentication, or required branch information is unavailable, report the blocker and the command/error; do not claim a review occurred.
 
 2. Triage each finding against the code, tests, repository invariants, and declared support policy. Treat a finding as actionable only when there is evidence of a defect, security issue, correctness/reliability risk, broken contract, or other behavior the project intends to support. Do not make speculative, stylistic, or unnecessary changes merely to satisfy the reviewer. For a non-actionable finding that is not an intentional out-of-scope behavior eligible for step 5, preserve the triage evidence and stop dependent review work and request developer direction. Do not re-run review without a remediation commit merely to see whether the same report recurs.
 
@@ -173,10 +151,10 @@ Record the selected scope with every review log and in closeout: `normal` plus t
 - `HEAD` is on the default branch: stop dependent review work and ask the developer for the intended topic branch. Do not review or commit until directed.
 - The checked-out branch changed from the recorded topic branch: stop dependent review work and ask the developer whether to resume on the original branch or adopt the new branch. Do not review or commit until directed.
 - `HEAD` no longer equals the expected commit: stop dependent review work and report the expected and observed commits. Another process may have committed, rebased, or reset the topic branch; do not review or commit until the developer decides whether to adopt that history.
-- The default-branch tip no longer equals the recorded commit: stop dependent review work and report the expected and observed commits. Do not continue with a silently changed review baseline or replace `--base` with a SHA; ask the developer whether to restart against the new baseline.
-- The recorded default-branch tip and expected topic `HEAD` have no merge base in normal scope: pause and ask the developer for the intended baseline. Do not review unrelated histories with `--base`.
+- The default-branch tip no longer equals the recorded commit: stop dependent review work, report the expected and observed commits, and ask whether to restart against the new baseline.
+- The recorded default-branch tip and expected topic `HEAD` have no merge base in normal scope: pause and ask for the intended baseline.
 - From-scratch scope is requested in a shallow repository, the default branch is unavailable locally, or it has multiple root commits: pause and ask the developer for the intended baseline. Do not infer or fetch one automatically.
-- `codex review` cannot run or its log lacks a complete reviewer result: report the exact failure and preserve the work tree. A non-zero exit with a complete report is triaged normally.
+- The Daybreak review script fails to run or does not yield a complete reviewer result: report the exact failure and preserve the work tree. A non-zero exit with a complete report is triaged normally.
 - Finding conflicts with a documented invariant or policy: verify the policy and record/maintain an exception rather than violating it.
 - A finding is non-actionable but is not an intentional out-of-scope behavior eligible for an exception: stop dependent review work with the triage evidence and request developer direction. Do not re-run review without a remediation commit.
 - A committed exception is reported again with materially unchanged scope after one re-review: stop dependent review work and request a developer decision; do not continue the review loop automatically.
@@ -200,7 +178,7 @@ Record the selected scope with every review log and in closeout: `normal` plus t
 
 Completion requires all applicable conditions below:
 
-1. Every review used the prescribed model/reasoning configuration, ran through a managed terminal session, and was captured to a temporary output file for triage. Closeout records the selected scope and its baseline: default branch name plus its recorded tip for normal scope, or default branch name plus root-commit SHA for from-scratch scope.
+1. Every review used the Daybreak review script through a managed terminal session and captured a complete JSON report. Closeout records the scope, default branch and tip, and comparison commit.
 2. The final review in the selected scope reports no issues, unless work is paused at an architecture/API, non-actionable-finding, or recurring-exception decision boundary and the developer has been given a concrete recommendation.
 3. Every remediation batch, including loop-owned hook or tool output found after a commit, is validated and committed before the next review with a specific Conventional Commit message. The reviewed index matched the owned working-tree paths at commit time. No unrelated staged path was included or altered; path-limited commits were used when necessary.
 4. Each fix has proportionate focused validation; required broader quality gates pass, or pre-existing failures are evidenced and reported.

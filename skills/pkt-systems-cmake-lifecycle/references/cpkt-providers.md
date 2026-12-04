@@ -34,13 +34,14 @@ Discover prerequisites with ordinary `find_package`/`find_dependency` through
 provided imported targets rather than copying prerequisite files.
 Optional archives contain only owned payload and record the exact core build pin
 as provenance. Installed consumers request a core compatibility baseline through
-ordinary `find_dependency`, with optional explicit range bounds. Core's version
-file accepts baselines from its declared compatibility floor through its release
-version; advance the floor on a break rather than assuming all same-major releases
-are compatible. Keep target and independent payload-integrity checks; do not require
-consumer core bytes to match the producer pin. Prove accepted upgrades with unchanged
-provider binaries and static archives. pkg-config constraints need the same CMake
-compatibility validation. Their own version need not match core. Preserve
+ordinary `find_dependency` with a minimum version. Installed pkg-config metadata
+requires `cpkt-core >= <minimum-supported-version>` wherever it declares core.
+Core's version file accepts baselines from its declared compatibility floor
+through its release version. Advance the floor when a release breaks the existing
+compatibility span. Keep target and independent payload-integrity checks. Prove
+accepted core upgrades with unchanged provider binaries and static archives.
+Verify compatibility through both CMake and pkg-config. Providers retain their
+independent versions. Preserve
 declared public `<cpkt/...>` header names and library ABI identities.
 See [package-isolation-and-build-reuse.md](package-isolation-and-build-reuse.md)
 and [packaging.md](packaging.md).

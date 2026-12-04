@@ -111,10 +111,12 @@ to downstream CMake consumers. Ship a package version file that reflects the
 library's compatibility guarantee.
 [Packaging](references/packaging.md#cmake-package-version-compatibility)
 
-When consuming installed libraries, request a compatible baseline or supported
-range. Carry that requirement into installed package configs for dependencies
-their consumers must resolve. Keep exact build pins in acquisition and
-provenance. [Dependencies](references/dependencies.md#cmake-dependency-compatibility)
+Every installed library dependency requirement must specify the minimum
+supported version. In pkg-config, use `dependency >= version` in both
+`Requires` and `Requires.private`. Use a minimum version in CMake package
+configs too. Upper bounds, capped ranges and exact-version requirements are
+lifecycle violations. Keep exact build pins in acquisition and provenance.
+[Dependency version floors](references/dependencies.md#installed-dependency-version-floors)
 
 Python may implement a CMake-declared source/data generator or prepare/serve small
 fixture data. A fixture supplies test inputs; it does not drive the test.
@@ -189,8 +191,9 @@ repair belongs to a separately authorized iteration. Do not retag, rebuild or
 publish inside a failed release.
 
 Review changes under [the simplicity contract](references/review-contract.md).
-When running `codex review`, pass `-c model=gpt-6.2-sol` and
-`-c model_reasoning_effort=high`.
+Use the [shared Daybreak review stage](../codex-review-and-fix-loop/SKILL.md#review-execution)
+when lifecycle work calls for a Codex review. Pass the resolved default branch
+and apply the review stage within the authorized lifecycle scope.
 A clean review must respect that contract, not merely accumulate safeguards.
 Inspect/commit under project policy and state results and remaining work in the
 final reply.
