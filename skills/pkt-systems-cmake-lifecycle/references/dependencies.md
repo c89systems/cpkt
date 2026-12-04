@@ -20,10 +20,11 @@ bounded retries. Reject bad/missing hashes and incomplete downloads before extra
 Never publish a partial archive or silently fall back to host/unpinned content.
 Test miss, hit, corruption and request counts against a local fixture origin.
 
-Archives in the declared global cache survive `make clean`. Repo-local
-`.cache/` holds disposable extracted/build/install state, owned by component and
-target. Native dependencies decide staleness; reprepare only affected owned
-components. Borrowed roots fail with their preparation requirement rather than being repaired.
+Use verified archives directly from the declared cache. Global archives survive
+`make clean`. Repo-local `.cache/` holds disposable extracted/build/install
+state, owned by component and target. Native dependencies decide staleness;
+reprepare only affected owned components. Borrowed roots fail with their
+preparation requirement rather than being repaired.
 Expected configure-time outputs do not prove a successful producer.
 No semantic path-key scheme, contract interpreter or receipt database is required.
 

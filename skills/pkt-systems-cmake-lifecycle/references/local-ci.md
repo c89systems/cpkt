@@ -11,6 +11,9 @@ that the intended inventory passed.
 
 ## Native reuse
 
+Use the [checkout and cleanup contract](../SKILL.md#contract-first). Use scoped
+invalidation when it can resolve a stale input.
+
 CMake owns input/output dependencies and incremental builds. CTest does not cache
 passed cases. Reuse matching results through the project's existing mechanism.
 If a deterministic suite needs a local success stamp, use a small CMake custom

@@ -16,9 +16,9 @@ root, not the caller's working directory. Reject unsafe cleanup roots and output
 redirection; remove only owned generated paths. Never clean borrowed prerequisites
 or the declared global archive/toolchain cache. Full `make clean` removes `build/`,
 `dist/` and local `.cache/` completely, including hidden contents and local tools.
-Checkouts/worktrees are isolated; another checkout's generated state is not a
-shared cache. Scoped cleanup preserves unrelated generated state.
-Normal build/test entrypoints never depend on clean.
+Follow the [checkout and cleanup contract](../SKILL.md#contract-first) for
+authorization and cache reuse. Scoped cleanup preserves unrelated generated
+state. Normal build/test entrypoints never depend on clean.
 
 For projects using clangd, the normal native build prepares the real dependency
 and generated headers and publishes its compilation database automatically. Keep

@@ -15,11 +15,49 @@ This skill does not require cpkt, a public library, an SDK or optional services.
 
 ## Contract first
 
-Work in a trusted developer checkout with declared inputs and prepared tools.
+Run lifecycle work in the trusted checkout selected by the engineer, with
+declared inputs and prepared tools. Creating or using another checkout, clone,
+worktree or copied source tree requires explicit engineer authorization, even
+under `build/` or in a temporary directory. Keep each authorized checkout's
+sources, generated tools, build state and local caches isolated, including when
+using environment overrides and symlinks. The project's normal commands may
+create owned scratch for declared test fixtures and source archive reconstruction.
+Those checks use their declared inputs and configured caches.
+
 One operation owns each mutable workspace. Keep sources, configuration and tool
 collections stable during a check. Native dependency tracking assumes ordinary
-edits update timestamps; restored/copied state needs explicit invalidation.
-Run commands serially with the project's configured build job limit.
+edits update timestamps. Invalidate affected state explicitly when that
+assumption fails. Run commands serially with the project's configured build job
+limit.
+
+Use the normal incremental build and test entrypoints by default. Reuse matching
+results, local build state and the configured caches. When the project declares
+a shared cpkt cache (default `~/.cache/cpkt`), use its verified archives and
+prepared tools in place. Keep the shared cache outside checkout-owned cleanup
+paths. Never clear or bypass it to force a miss, or seed another cache with
+copies, links or mirrors of its entries. Normal extraction and build outputs
+use their declared local paths. Cache overrides use owned `build/` or `.cache/`
+paths or the declared global cache.
+
+A request to review the lifecycle does not by itself call for a fresh run.
+When the task, a declared gate or a diagnosed state problem requires one, use
+the project's full `make clean` once in the selected checkout, then run the
+normal project entrypoints. Use the full-project cleanup scope even if the
+next check is narrower. A gate that performs that full cleanup supplies it.
+Do not substitute a new checkout, build directory or empty cache for `make clean`.
+Full clean must remove all of `build/`, `dist/` and local `.cache/`, including
+hidden entries and generated configuration such as `CMakeCache.txt`. Do not
+save or replay settings from that generated state across the clean. The next
+run takes its settings from the project's normal inputs. Full clean preserves
+the declared global cache and installed workstation prerequisites. Scoped
+cleanup removes only the selected owned generated outputs. If cleanup would
+remove outputs the engineer asked to preserve, ask before proceeding.
+
+Use `git diff` against the relevant commit or release tag to inspect historical
+changes to source, packaging, deployment and local CI. Retaining, copying or
+moving old generated outputs aside as comparison baselines requires explicit
+engineer authorization. Run declared compatibility checks with their specified
+inputs.
 
 The terminal or job runner owns the operation and cancels the whole job/process
 group. Helpers run in the foreground and clean owned temporary state on ordinary
@@ -31,22 +69,15 @@ These limits do not waive checks on downloads, declared prerequisites or shipped
 bytes. Reject missing required tools, wrong dependency identity, bad checksums,
 unsafe cleanup scope and incomplete release evidence.
 
-A checkout or worktree must not use another checkout's sources, generated tools,
-build state or local caches, including through environment overrides or symlinks.
-`make clean` must remove its entire `build/`, `dist/` and local `.cache/`, including
-hidden entries. Cache overrides use owned `build/` or `.cache/` paths or the declared
-global cpkt cache (default `~/.cache/cpkt`). `make clean` preserves that global
-cache and installed workstation prerequisites. Scoped cleanup removes only the
-selected owned generated outputs.
-
 ## Release boundary: no exceptions
 
-Resolve the project's default branch; it is usually `trunk`, but its name is not
-fixed. Use one development branch for implementation, testing and review. Squash
-its verified change onto the local default branch before requesting amendment/signing.
-Signing, release tagging and the final release gate use that default-branch commit.
-Never create an intermediate release branch or request release signing on the
-development branch.
+For a product release, resolve the project's default branch. It is usually
+`trunk`. Use one development branch for implementation, testing and review.
+Switch branches in the selected checkout to squash the verified change onto
+the local default branch before requesting amendment/signing. Signing, release
+tagging and the final release gate use that default-branch commit. Never create
+an intermediate release branch or request release signing on the development
+branch.
 
 Never push product or pipeline changes to the default branch, or any release tag,
 until the final amended commit has a verified signature, its exact local lightweight tag,
@@ -146,8 +177,8 @@ Do not create separate narrative reports for successful or failed runs unless
 explicitly requested. Keep replies brief and link to existing evidence.
 
 Implement a coherent change, run affected CTest checks, then complete missing
-required coverage. After failure, reproduce and prove the specific repair in
-isolation before one affected broader rerun. Preserve unrelated valid work.
+required coverage. After failure, reproduce and prove the specific repair with
+focused checks in the selected checkout before one affected broader rerun.
 Build each effective input/configuration once and reuse matching passed checks.
 A commit-message change is not a source change; a test edit need not rebuild a library.
 

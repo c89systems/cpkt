@@ -17,7 +17,9 @@ The candidate contains that base; integration changes happen before proof.
 
 Complete only missing required native, hardening, selected-target and binary package
 coverage. Reuse matching review for the same tree/scope/baseline. No full matrix
-between tiny edits. Explicit cold audits use preparation/source-smoke gates.
+between tiny edits. An explicitly requested cold audit follows the [checkout
+and cleanup contract](../SKILL.md#contract-first) and runs the relevant
+preparation and source-smoke gates.
 Hosted checks are optional diagnostics under [opt-in policy](github-actions.md).
 They never block release or provide its required proof or artifacts. Declared
 Darwin release artifacts are built and verified locally through osxcross.
@@ -43,9 +45,10 @@ of an enclosing checkout does not establish ownership; compare physical source r
 with the declared owning Git root. Intentional subprojects declare that owner.
 
 Complete implementation, testing and review on one development branch against
-the pinned default-branch base. Preserve that branch, then check out the resolved
-local default branch and squash the verified change into one factual Conventional
-Commit. Create no intermediate release branch; leave remote refs unchanged.
+the pinned default-branch base. Preserve that branch. In the selected checkout,
+switch to the resolved local default branch and squash the verified change into
+one factual Conventional Commit. Create no intermediate release branch and leave
+remote refs unchanged.
 Present the default branch's squash commit for the engineer to amend and sign.
 On confirmation, verify that HEAD is attached to that branch, its signature is valid
 and its tree matches the verified candidate before tagging, then continue the authorized release.
@@ -68,10 +71,10 @@ pre-signing build can authorize a release push.
 Read-only lifecycle-version-contract checks may expose that validation.
 Invalid identity preserves generated outputs and starts no producers.
 
-Run full `make clean` once in the release checkout to remove build/, dist/ and
-local .cache/; preserve the declared global verified cache and workstation prerequisites.
-The release checkout uses only its own sources and local generated state,
-the declared global cache and installed workstation prerequisites.
+After the identity checks, perform one full `make clean` in the selected
+checkout. Invoke the final release entrypoint directly when it already performs
+those steps. The [checkout and cleanup contract](../SKILL.md#contract-first)
+governs cache reuse.
 Build each effective configuration once, sharing prerequisites. Run each required
 check once in its actual scope. If source ships, its clean reconstruction can supply
 the native Release lane. Do not require every cross target to move to that workspace.

@@ -168,7 +168,8 @@ A cross target without runtime opt-in reports compile/link/inspection proof.
 
 Native x86_64 Linux Valgrind runs selected-collection executables; it is not MSan.
 AFL++ uses the pinned cached release/GCC plugin and matching Bootlin compiler,
-backends, loader and C++ runtime. Cold and cached readiness check relevant inputs.
+backends, loader and C++ runtime. Readiness checks validate relevant inputs on
+both cache hits and misses.
 No Valgrind/AFL through QEMU or on native macOS. Do not export target library paths
 to host Shell/Git/CMake processes; no arbitrary-exec interception to select libc.
 

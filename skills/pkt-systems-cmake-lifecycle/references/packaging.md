@@ -23,8 +23,10 @@ The complete SHA-256 manifest is the upload inventory. It lists every intended
 payload, each must exist/verify, and the manifest itself is uploaded. Reject
 stale/unlisted release-looking artifacts. No unrestricted dist glob for uploads.
 Binary rehearsals use an explicit binary-scope manifest under build, not a partial
-replacement for the final manifest. Warm operations preserve unrelated identified
-artifacts. Selected package work stays in owned staging and cannot claim full release.
+replacement for the final manifest. Incremental packaging leaves unrelated
+outputs in place. Historical comparisons follow the [checkout and cleanup
+contract](../SKILL.md#contract-first). Selected package work stays in owned
+staging and cannot claim full release.
 
 ## CMake package version compatibility
 
@@ -46,7 +48,8 @@ Consumers request a baseline with `find_package(Foo 1.4 CONFIG REQUIRED)` and
 can cap the accepted installed version with `1.4...<1.6` (CMake 3.19 or later).
 Verify discovery against the installed package with a supported baseline, a
 request outside the compatibility span, and any documented range or `EXACT`
-behavior. Verify any shared-library ABI guarantee with existing binaries.
+behavior. Verify any shared-library ABI guarantee with the declared binary
+compatibility inputs.
 [CMake version selection](https://cmake.org/cmake/help/latest/command/find_package.html#config-mode-version-selection)
 
 ## Final-byte checks
@@ -86,10 +89,12 @@ tests/data needed for reconstruction, license and injected VERSION/RELEASE_MANIF
 Exclude generated/private trees. Derive Git payload from owned tracked source;
 an extracted archive uses its own manifest/version even beneath another checkout.
 
-When source ships, prove extraction/build/tests from clean compiled state and
-version agreement with installed metadata. Integrate it as the native Release lane
-where useful to avoid a second equivalent producer. Binary preparation does not
-automatically reconstruct source. Expose source smoke explicitly.
+When source ships, use the normal source verification target to prove
+extraction/build/tests from clean compiled state and version agreement with
+installed metadata. The target owns the reconstruction scratch and reuses the
+configured caches. Integrate it as the native Release lane where useful to
+avoid a second equivalent producer. Expose source smoke separately from binary
+preparation.
 
 Single-header products have generation/version and compile smoke proof. Lua
 facade/source-rock products follow [Lua](lua.md). Vendored patches have recorded
