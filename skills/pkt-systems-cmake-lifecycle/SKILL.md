@@ -189,6 +189,8 @@ repair belongs to a separately authorized iteration. Do not retag, rebuild or
 publish inside a failed release.
 
 Review changes under [the simplicity contract](references/review-contract.md).
+When running `codex review`, pass `-c model=gpt-6.2-sol` and
+`-c model_reasoning_effort=high`.
 A clean review must respect that contract, not merely accumulate safeguards.
 Inspect/commit under project policy and state results and remaining work in the
 final reply.
