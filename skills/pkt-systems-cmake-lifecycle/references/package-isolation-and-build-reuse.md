@@ -28,6 +28,6 @@ complete-release uploads or replace `dist/` proof. Final release rejects partial
 selectors and covers its declared complete set. Clean release shares equivalent
 producers/checks and uses verification results produced within that run.
 
-Use focused CTest fixtures for no-op reuse, invalidation, wrong/missing inputs,
-ownership and consumer behavior. Measure suspected duplicate work with existing
-logs; do not add a scheduler or performance instrumentation platform.
+Verify producer reuse, invalidation and ownership through the affected normal
+entrypoints and their logs. Use installed consumer tests to verify shipped
+package behavior. Use existing build logs to investigate duplicate work.

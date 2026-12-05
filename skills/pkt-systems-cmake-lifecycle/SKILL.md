@@ -106,6 +106,12 @@ custom schedulers, preset interpreters, receipt services or process brokers.
 A helper needs a concrete job that existing tools do not already perform.
 Prefer deletion, consolidation or a clearer contract to another mechanism.
 
+Test production behavior and the actual shipped artifacts. Verify changes to
+tests, build orchestration, dependency acquisition, toolchains, caches and CI
+through the affected normal entrypoints and their results. Do not add tests of
+tests or scaffolding, synthetic pipeline fixtures or custom workflow linters.
+[Verification](references/local-ci.md)
+
 Recommend CMake Config-mode package version selection for libraries distributed
 to downstream CMake consumers. Ship a package version file that reflects the
 library's compatibility guarantee.
@@ -178,9 +184,10 @@ Use native build/test logs, manifests, checksums and Git refs as evidence.
 Do not create separate narrative reports for successful or failed runs unless
 explicitly requested. Keep replies brief and link to existing evidence.
 
-Implement a coherent change, run affected CTest checks, then complete missing
-required coverage. After failure, reproduce and prove the specific repair with
-focused checks in the selected checkout before one affected broader rerun.
+Implement a coherent change and verify it through the affected normal entrypoints
+in the selected checkout. Complete the required production and artifact test
+coverage. After failure, prove the specific repair with a focused check before
+one affected broader rerun.
 Build each effective input/configuration once and reuse matching passed checks.
 A commit-message change is not a source change; a test edit need not rebuild a library.
 

@@ -41,5 +41,7 @@ Record which source commit the diagnostic run tested. A missing, queued or faile
 macOS run is not a release stop or a reason to push. Do not add a post-push CI wait
 to release publication, relay artifacts or replace local release bytes.
 
-For a failure, use focused diagnostics/repair/local proof before the next affected
-hosted gate. Keep command/policy fixture tests small; offline lint is not native proof.
+Verify workflow changes through the normal workflow run when authorized. Inspect
+the affected commands and logs. Use existing syntax or configuration validation
+for YAML when applicable. For a failure, prove the repair locally before the next
+affected hosted run.

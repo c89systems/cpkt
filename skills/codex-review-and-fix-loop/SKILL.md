@@ -137,7 +137,7 @@ done
 3. For each actionable in-scope finding:
 
    - Make the smallest coherent fix that preserves established invariants and compatibility.
-   - Add or update a focused regression test when the project has an appropriate test layer.
+   - Cover regressions in production behavior or shipped artifacts with focused tests. Verify repairs to tests, build and dependency plumbing, or CI by running the affected normal command and inspecting its results.
    - Keep affected documentation, public API comments, examples, and facade/adapter implementations consistent with the changed behavior. Inspect both the implementation and every public or facade surface that represents it.
    - Run the focused validation for the changed area before broad gates.
 
@@ -160,7 +160,7 @@ done
    - Do not present caching as the default performance remedy. Use caching only when it demonstrably addresses the measured cause and its invalidation, memory, and correctness costs fit repository invariants.
    - If no relevant performance gate exists, state that fact and run the strongest available focused correctness gate; do not invent a benchmark or claim performance was validated.
 
-7. Run the repository's required quality gates, starting with targeted tests and then the normal broader build/test/lint/documentation gates affected by the changes. Treat a failure as a blocker unless it is demonstrably pre-existing; record evidence for any pre-existing failure.
+7. Run the repository's required quality gates relevant to the change. Use targeted production or artifact tests and the affected normal build, test, lint, or documentation entrypoints. Treat a failure as a blocker unless it is demonstrably pre-existing; record evidence for any pre-existing failure.
 
 8. Commit the completed remediation batch before another review can run:
 

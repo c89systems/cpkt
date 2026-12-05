@@ -89,13 +89,12 @@ Optimize for correctness, clarity, developer experience (DX), and outcome-releva
 
 * **Verification is the primary quality gate.**
   Assume minimal or no human code review.
-* Every new executable feature, behavior, or change **must** be proven with comprehensive unit and/or integration tests.
+* Prove new and changed production behavior with comprehensive unit and/or integration tests. Verify shipped artifacts by checking the actual delivered contents and exercising installed consumers where applicable.
+* Verify changes to tests, test harnesses, build scripts, dependency acquisition, caches, and CI by running the affected normal command or workflow and inspecting its results. Do not add tests of tests or scaffolding, synthetic pipeline fixtures, or custom workflow linters.
 * For documentation, policy, configuration, or other non-executable changes, choose the strongest applicable verification: readback, syntax validation, rendered output, config validation, or another check that can falsify mistakes.
-* Prefer tests that assert **observable behavior** over implementation details.
-* Treat tests as executable specification; code exists to satisfy them.
-* Optimize for self-verifying systems where correctness is falsifiable by tests, not inferred by reading code.
+* Prefer tests that assert **observable behavior** over implementation details. Treat production and artifact tests as executable specifications.
 * Code review remains secondary and optional: useful for architectural discussion, pedagogy, and high-level critique—not as the main correctness mechanism.
-* Run the project’s standard checks before declaring completion (tests, lint, formatting).
+* Run the project’s standard checks relevant to the change before declaring completion.
 * Keep diffs tidy: no drive-by refactors unless they directly support the goal.
 
 ## Completion protocol

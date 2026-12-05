@@ -1,13 +1,18 @@
 # Tests and fast feedback
 
-Register tests, fixtures and suitable script checks with CTest. Give them clear
-scope and bounded timeouts. Required suites reject an empty selection, stop on
-failure and print useful diagnostics. Missing executables/runners are failures.
+Register production behavior and shipped-artifact tests with CTest. Give them
+clear scope and bounded timeouts. Required suites reject an empty selection,
+stop on failure and print useful diagnostics. Missing executables/runners are
+failures.
 
 A required test must actually pass. Do not configure a required check to skip on
 failure or count optional/live skips as required success. Use CTest's native
 results to establish coverage; a target name or exit status alone is not proof
 that the intended inventory passed.
+
+Verify changed tests or test harnesses by running the affected production or
+artifact tests and checking their selection and results. Verify build scripts,
+dependency acquisition and CI through their actual entrypoints and output.
 
 ## Native reuse
 
@@ -40,11 +45,11 @@ editor's normal discovery path.
 
 ## Failure and fix posture
 
-Preserve the failing diagnostics. Reproduce the cause with the smallest meaningful
-CTest selection, retaining the target/toolchain/mode where it matters. Make a
-coherent repair and prove normal, negative and boundary behavior in that scope.
-An intermittent failure needs an explanation and targeted evidence, not repeated
-green runs.
+Preserve the failing diagnostics. Reproduce the cause with the smallest
+applicable test selection or normal command, retaining the target, toolchain
+and mode where they matter. Prove the repair in that scope. Include relevant
+normal, negative and boundary cases for production and artifact behavior. An
+intermittent failure needs an explanation and targeted evidence.
 
 Only then rerun the affected broader gate once. If another issue appears, return
 to focused diagnosis. Do not repeatedly clean, run complete suites/matrices,
@@ -53,10 +58,11 @@ what coverage remains. Failed release gates stop; remediation is a separate iter
 
 ## Applicable coverage
 
-Test declared APIs/CLIs, ownership/errors, warning cleanliness, installed consumers,
-dependency modes, version propagation and shipped artifacts. Public shared-library
-exports and facade imports must match the public boundary. Tests/examples should
-assert observable behavior. Do not add optional products to fill a checklist.
+Test declared APIs and CLIs, ownership and errors, installed consumers, and
+shipped artifacts. Public shared-library exports and facade imports must match
+the public boundary. Test the metadata and versions consumers actually receive.
+Check compiler warnings in the normal build. Tests and examples should assert
+observable behavior. Do not add optional products to fill a checklist.
 
 On native x86_64 Linux, use the established Valgrind gate and narrow identified
 upstream suppressions. Native AFL++ uses the pinned Bootlin/GCC-plugin setup;

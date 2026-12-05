@@ -68,9 +68,8 @@ required runtime gates cannot be replaced with build proof. A packaged Darwin
 artifact still needs target-correct Mach-O inspection even on a Linux host.
 
 Scan shipped text/binaries and nested release-format archives for private/local
-paths, credentials, instrumentation and unintended payload. Names/headers alone
-are insufficient. Negative fixtures should demonstrate important failure gates,
-not create a general recursive file-format interpreter.
+paths, credentials, instrumentation and unintended payload. Inspect the actual
+package contents through the normal package verification entrypoint.
 
 ELF runtime paths are absent or $ORIGIN-relative. Darwin project dylib identities
 are ABI-correct @rpath names; dependencies are relative or system /usr/lib and

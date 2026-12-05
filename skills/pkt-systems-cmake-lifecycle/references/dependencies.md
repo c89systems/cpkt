@@ -18,7 +18,8 @@ On a miss, download to an owned temporary file, verify, then atomically publish.
 Use one small acquisition helper with native CMake/Bash, HTTPS verification and
 bounded retries. Reject bad/missing hashes and incomplete downloads before extraction.
 Never publish a partial archive or silently fall back to host/unpinned content.
-Test miss, hit, corruption and request counts against a local fixture origin.
+Verify acquisition changes by running the normal dependency preparation command
+and inspecting the selected archive, checksum and cache result.
 
 Use verified archives directly from the declared cache. Global archives survive
 `make clean`. Repo-local `.cache/` holds disposable extracted/build/install

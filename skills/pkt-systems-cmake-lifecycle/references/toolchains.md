@@ -180,18 +180,8 @@ paths out of the SDK.
 
 ## Verification
 
-Configure the skill's small CTest graph in owned, ignored build scratch (the caller's
-precondition, not a Git-policy check in this graph) and select resolver
-tests after helper changes. Fixtures use synthetic local inputs and make no real
-downloads/builds. They verify supported behavior; they do not simulate a hostile
-workstation or add policy word-matching tests.
-
-~~~bash
-cmake -S "$skill_tests_dir" -B "$project_root/build/skill-validation" -DSKILL_WORKSPACE_ROOT="$project_root"
-ctest --test-dir "$project_root/build/skill-validation" -L resolver --stop-on-failure --output-on-failure --no-tests=error
-~~~
-
-Resolver fixtures apply on Linux; AFL++ requires native x86_64 Linux.
-Changed pins or output-affecting compiler/tool recipes additionally need relevant
-real configure/build/instrumentation proof. Ordinary documentation or validation
-changes do not mandate a complete component matrix.
+Verify resolver changes by running normal discovery for the affected target and
+inspecting the resolved tools and prerequisites. For changed pins or
+output-affecting recipes, run the affected real configure, build or
+instrumentation command. Verify changed product behavior with the relevant
+tests using those tools.
