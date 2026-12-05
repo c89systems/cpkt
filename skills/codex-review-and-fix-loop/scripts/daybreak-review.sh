@@ -67,6 +67,7 @@ printf -v prompt '%s\n' \
   "Review the changes in this checkout against the resolved default branch '$base_branch' in $scope scope." \
   "Start with git diff $comparison -- to inspect the changes. HEAD at launch was $head_commit." \
   'Run focused commands and tests as needed through the normal project entrypoints. Limit writes to generated test and build outputs in this checkout.' \
+  'Remove the temporary files and scratch directories you create for the review before returning. Preserve reusable outputs from normal build and test commands.' \
   'Preserve source files, the Git index, and refs. Do not fix findings, send notifications, or create another checkout.' \
   'Return prioritized findings in the JSON format required by the review rubric.'
 

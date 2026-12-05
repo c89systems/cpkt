@@ -62,7 +62,8 @@ normal=$(bash "$runner" --base main --output-last-message 'review result.json' 2
 for setting in $'\nexec\n' 'model=gpt-6-sol' $'\nmodel_reasoning_effort=high\n' \
   $'\n--enable\ncli_daybreak\n' 'daybreak=true' 'model_instructions_file=' \
   'references/upstream-codex/rubric.md' $'\n--sandbox\nworkspace-write\n' \
-  $'\n--output-last-message\nreview result.json\n' 'git diff merge-base --'; do
+  $'\n--output-last-message\nreview result.json\n' 'git diff merge-base --' \
+  'Remove the temporary files and scratch directories you create for the review'; do
   [[ $normal == *"$setting"* ]] || fail "missing review argument or prompt text: $setting"
 done
 

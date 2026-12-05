@@ -191,9 +191,10 @@ repair belongs to a separately authorized iteration. Do not retag, rebuild or
 publish inside a failed release.
 
 Review changes under [the simplicity contract](references/review-contract.md).
-Use the [shared Daybreak review stage](../codex-review-and-fix-loop/SKILL.md#review-execution)
-when lifecycle work calls for a Codex review. Pass the resolved default branch
-and apply the review stage within the authorized lifecycle scope.
+Use the [shared review stage](../codex-review-and-fix-loop/SKILL.md#review-execution)
+when lifecycle work calls for a Codex review. Pass the resolved default branch.
+Start with native `codex review` and use the shared `codex exec` fallback when
+a cybersecurity notice cancels the review.
 A clean review must respect that contract, not merely accumulate safeguards.
 Inspect/commit under project policy and state results and remaining work in the
 final reply.

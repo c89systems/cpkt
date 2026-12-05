@@ -57,7 +57,7 @@ Outputs:
 Before the first review, start Codex Goal mode when the current Codex client/session supports it. In an interactive Codex CLI session, use `/goal`; use the equivalent goal mechanism in other Codex clients. Set one goal for this repository and branch with this completion contract:
 
 ```text
-Review and remediate this topic branch in the selected review scope. Use the prescribed default-branch review unless a from-scratch whole-codebase review was explicitly requested. Fix every reported issue that is actionable and in scope, run all applicable validation and performance gates, and commit each completed remediation batch with a specific Conventional Commit before reviewing again. Finish only when the selected review reports no issues. Stop dependent work and request direction if HEAD is detached, on the default branch, or no longer equals the expected commit; if the default-branch tip changes; before an architecture, public-API, compatibility, data-format, or supported-platform decision; when a documented exception recurs unchanged after re-review; or when a non-actionable finding cannot be resolved by an in-scope remediation commit.
+Review and remediate this topic branch in the selected review scope. Follow the native review and codex exec fallback rules in Review Execution. Use default-branch scope unless a from-scratch whole-codebase review was explicitly requested. Fix every reported issue that is actionable and in scope, run all applicable validation and performance gates, and commit each completed remediation batch with a specific Conventional Commit before the next review round. Finish only when the selected review reports no issues. Stop dependent work and request direction if HEAD is detached, on the default branch, or no longer equals the expected commit; if the default-branch tip changes; before an architecture, public-API, compatibility, data-format, or supported-platform decision; when a documented exception recurs unchanged after re-review; or when a non-actionable finding cannot be resolved by an in-scope remediation commit.
 ```
 
 Do not replace an active unrelated goal. If the active goal already includes this review, run the loop within that goal instead of creating another one. A clean review completes only the review stage; mark a broader goal complete only when its entire objective is achieved. Keep the goal in the same session while the loop runs. At a developer decision boundary, request the required direction and stop dependent work; keep the goal active while input is pending. Set the goal to paused only at the developer's explicit request, and apply the client's blocked-status rule when a blocker persists. Goal mode does not grant broader access or change approval requirements.
@@ -66,32 +66,71 @@ If Goal mode is not available in the client/session, run this same procedure as 
 
 # Review Execution
 
-Run the [Daybreak review script](scripts/daybreak-review.sh) from the selected repository. It runs `codex exec` with `gpt-6-sol`, `high` reasoning, and Daybreak enabled. It replaces the default model instructions with the [native Codex review rubric](references/upstream-codex/rubric.md) and gives the reviewer workspace write access for ordinary build and test outputs. The rubric comes from OpenAI Codex revision `460c589244808f6be679cffa15570af94b8c35df` under `codex-rs/prompts/templates/review/rubric.md`. See the accompanying [Apache 2.0 license](references/upstream-codex/LICENSE) and [notice](references/upstream-codex/NOTICE).
+## Native review
 
-Use the coding harness's managed terminal session with PTY allocation disabled. Launch one review and follow the same session through completion. Keep both output streams in a unique temporary log and capture the final reviewer message separately for JSON triage. In the example, `$review_runner` is the absolute path to the script beside this skill and `$default_branch` is the resolved local default branch.
+Start each round with native `codex review` using `gpt-6.2-sol` and `high` reasoning, unless the current goal has switched to the fallback below. Run from the selected repository. In default-branch scope, pass the resolved local branch name, such as `trunk`, to `--base` and omit the positional prompt.
 
 ```sh
-review_log="$(mktemp "${TMPDIR:-/tmp}/codex-review.XXXXXX.log")"
-review_result="$review_log.result.json"
-if bash "$review_runner" --base "$default_branch" \
-  --output-last-message "$review_result" >"$review_log" 2>&1; then
+native_review_log="$(mktemp "${TMPDIR:-/tmp}/codex-review.XXXXXX.log")" || exit $?
+printf 'Native review log %s\n' "$native_review_log"
+if codex review -c model=gpt-6.2-sol -c model_reasoning_effort=high \
+  --base "$default_branch" >"$native_review_log" 2>&1; then
   review_exit=0
 else
   review_exit=$?
 fi
 ```
 
-When the harness reports that the terminal is still running, wait on that same session in intervals no longer than 60 seconds. Read the log and result after it finishes, retain them through triage and failure reporting, then remove them when they are no longer needed.
+For an explicitly requested from-scratch review, require full history and exactly one root commit on the local default branch. Omit `--base` and use the positional prompt `changes against <root-commit>` with the same model and reasoning flags. If the required baseline cannot be resolved, report the error and ask for direction before continuing.
 
-Always triage the completed log and result before acting on `review_exit`. A non-zero exit with a complete, parseable reviewer report still requires normal finding triage. Treat a missing or invalid result, or an execution, authentication, or base-branch error, as a tool failure.
+## Codex exec fallback
 
-The normal review compares the checkout to the merge base of `HEAD` and the local default branch. For explicitly requested whole-codebase review, add `--from-scratch` to the same invocation. The script then requires full Git history and compares against the default branch's sole root commit. If that baseline cannot be resolved, report the error and ask for direction before continuing.
+Retry the same round once using the [fallback review script](scripts/daybreak-review.sh) when the native review was cancelled and the CLI or service explicitly attributes the cancellation to a cybersecurity notice. Recheck the recorded scope and commits before retrying. An ordinary review finding about security, an exit code, an ambiguous interruption, or a notice accompanying a complete reviewer result does not trigger a retry.
 
-Record the scope, default branch and tip, and comparison commit printed by the script in the review log and closeout.
+Track the streak across rounds and continuations of the current review-and-fix goal, or within this loop invocation if Goal mode is unavailable. Start at zero. A qualifying native cancellation increments the streak. Any other native outcome resets it. Fallback results leave it intact. After the first cancellation and its fallback, start the next round with native review. After the second consecutive cancellation, use the fallback for that round and all remaining rounds. A standalone lifecycle review starts native and applies the same one-retry rule.
+
+The fallback runs `codex exec` with `gpt-6-sol`, `high` reasoning, and the Daybreak Blue access mode enabled. It uses workspace write access for ordinary build and test outputs and loads the [native Codex review rubric](references/upstream-codex/rubric.md) from OpenAI Codex revision `460c589244808f6be679cffa15570af94b8c35df`. See the accompanying [Apache 2.0 license](references/upstream-codex/LICENSE) and [notice](references/upstream-codex/NOTICE).
+
+Set `$review_runner` to the absolute path of the script beside this skill. Use a fresh log for the fallback and retain the cancelled native log as evidence. Pass `--from-scratch` along with `--base` when retrying that scope.
+
+```sh
+fallback_review_log="$(mktemp "${TMPDIR:-/tmp}/codex-exec-review.XXXXXX.log")" || exit $?
+review_result="$fallback_review_log.result.json"
+printf 'Fallback review log %s\nFallback review result %s\n' \
+  "$fallback_review_log" "$review_result"
+if bash "$review_runner" --base "$default_branch" \
+  --output-last-message "$review_result" >"$fallback_review_log" 2>&1; then
+  review_exit=0
+else
+  review_exit=$?
+fi
+```
+
+## Review results
+
+Use the coding harness's managed terminal session with PTY allocation disabled. Launch one attempt at a time and follow that session through completion, waiting in intervals of at most 60 seconds. Record the temporary file paths printed by each attempt so you can read and remove them after its terminal session exits.
+
+Triage a complete reviewer report even when the command exits nonzero. Handle incomplete results and execution, authentication, or baseline errors as tool failures unless a native cancellation qualifies for the fallback. If the fallback fails to produce a complete result, report the failure under the ordinary abort rules.
+
+Record the reviewer used, scope, default branch and tip, and comparison commit. Preserve the cancellation evidence when using the fallback.
+
+## Review cleanup
+
+Each reviewer removes the temporary files and scratch directories it creates for the review. Use cleanup traps for scripts that create scratch. After the reviewer exits, remove any review-owned scratch it left behind, including after failure or cancellation. Preserve pre-existing files and reusable outputs from normal project build and test commands.
+
+The caller owns the temporary review logs and fallback result file. Read and triage them, record the findings or cancellation and the relevant diagnostics, then delete the exact recorded paths before starting another round or ending the task. This also applies after failure or cancellation. For example, with the paths from the review attempts in this round:
+
+```sh
+for review_file in "${native_review_log:-}" "${fallback_review_log:-}" "${review_result:-}"; do
+  if [ -n "$review_file" ] && [ -f "$review_file" ]; then
+    unlink "$review_file" || exit $?
+  fi
+done
+```
 
 # Procedure
 
-1. Immediately before every review, confirm `HEAD` is attached to the recorded topic branch, is not on the default branch, and that `git rev-parse HEAD` equals the expected `HEAD` commit. Also confirm the local default branch matches its recorded tip. If either commit differs, another process may have changed the review scope: stop dependent review work and ask the developer how to proceed. Run the Daybreak review script from the repository root with the resolved default branch name and the selected scope. If the CLI, authentication, or required branch information is unavailable, report the blocker and the command/error; do not claim a review occurred.
+1. Immediately before every review attempt, confirm `HEAD` is attached to the recorded topic branch, is not on the default branch, and that `git rev-parse HEAD` equals the expected `HEAD` commit. Also confirm the local default branch matches its recorded tip. If either commit differs, another process may have changed the review scope: stop dependent review work and ask the developer how to proceed. Follow [Review Execution](#review-execution) from the repository root for the resolved default branch and selected scope. If the CLI, authentication, or required branch information is unavailable, report the blocker and the command/error.
 
 2. Triage each finding against the code, tests, repository invariants, and declared support policy. Treat a finding as actionable only when there is evidence of a defect, security issue, correctness/reliability risk, broken contract, or other behavior the project intends to support. Do not make speculative, stylistic, or unnecessary changes merely to satisfy the reviewer. For a non-actionable finding that is not an intentional out-of-scope behavior eligible for step 5, preserve the triage evidence and stop dependent review work and request developer direction. Do not re-run review without a remediation commit merely to see whether the same report recurs.
 
@@ -136,7 +175,7 @@ Record the scope, default branch and tip, and comparison commit printed by the s
    - Before another review, capture `git status --porcelain=v1 -uall` and reconcile it with the preflight snapshot and loop-owned file list. If a hook or tool left a loop-owned staged or unstaged change, validate it as a new remediation batch and commit it before reviewing again. Preserve clearly unrelated pre-existing changes. If a new change is concurrent, overlaps another developer's work, or its ownership is unclear, stop dependent review work rather than reviewing it.
    - If Git refuses the commit, the staged scope is unclear, or validation is failing, stop and resolve the blocker; do not re-run review against uncommitted loop changes.
 
-9. Re-run the required Codex review only after the remediation batch commit succeeds. Repeat triage, fix, validation, performance assessment, documentation synchronization, and commit steps for every reported issue. Finish only when the reviewer reports no issues. Apply the recurring-exception guard in step 5 rather than treating a repeated report as clean or looping without new information. At an architecture/API decision boundary, stop dependent review work before requesting developer direction; resume only after that direction arrives.
+9. Start the next review round only after the remediation batch commit succeeds. The fallback after a confirmed cybersecurity cancellation belongs to the same round. Repeat triage, fix, validation, performance assessment, documentation synchronization, and commit steps for every reported issue. Finish only when the reviewer reports no issues. Apply the recurring-exception guard in step 5. At an architecture/API decision boundary, stop dependent review work and request developer direction.
 
 10. After a clean review and before completing the goal, run `git status --porcelain=v1 -uall` again and reconcile it with the preflight snapshot and the loop-owned file list:
 
@@ -154,7 +193,7 @@ Record the scope, default branch and tip, and comparison commit printed by the s
 - The default-branch tip no longer equals the recorded commit: stop dependent review work, report the expected and observed commits, and ask whether to restart against the new baseline.
 - The recorded default-branch tip and expected topic `HEAD` have no merge base in normal scope: pause and ask for the intended baseline.
 - From-scratch scope is requested in a shallow repository, the default branch is unavailable locally, or it has multiple root commits: pause and ask the developer for the intended baseline. Do not infer or fetch one automatically.
-- The Daybreak review script fails to run or does not yield a complete reviewer result: report the exact failure and preserve the work tree. A non-zero exit with a complete report is triaged normally.
+- After applying the review execution and fallback rules, an attempt fails to run or yields an incomplete reviewer result: report the exact failure and preserve the work tree.
 - Finding conflicts with a documented invariant or policy: verify the policy and record/maintain an exception rather than violating it.
 - A finding is non-actionable but is not an intentional out-of-scope behavior eligible for an exception: stop dependent review work with the triage evidence and request developer direction. Do not re-run review without a remediation commit.
 - A committed exception is reported again with materially unchanged scope after one re-review: stop dependent review work and request a developer decision; do not continue the review loop automatically.
@@ -178,7 +217,7 @@ Record the scope, default branch and tip, and comparison commit printed by the s
 
 Completion requires all applicable conditions below:
 
-1. Every review used the Daybreak review script through a managed terminal session and captured a complete JSON report. Closeout records the scope, default branch and tip, and comparison commit.
+1. Every round followed the native review and `codex exec` fallback rules through managed terminal sessions. Completed rounds have a complete reviewer report. Review-owned temporary files were removed after triage. Closeout records the reviewer, scope, default branch and tip, comparison commit, and any qualifying cancellations.
 2. The final review in the selected scope reports no issues, unless work is paused at an architecture/API, non-actionable-finding, or recurring-exception decision boundary and the developer has been given a concrete recommendation.
 3. Every remediation batch, including loop-owned hook or tool output found after a commit, is validated and committed before the next review with a specific Conventional Commit message. The reviewed index matched the owned working-tree paths at commit time. No unrelated staged path was included or altered; path-limited commits were used when necessary.
 4. Each fix has proportionate focused validation; required broader quality gates pass, or pre-existing failures are evidenced and reported.
