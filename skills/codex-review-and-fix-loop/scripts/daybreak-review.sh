@@ -70,7 +70,7 @@ printf -v prompt '%s\n' \
   'Preserve source files, the Git index, and refs. Do not fix findings, send notifications, or create another checkout.' \
   'Return prioritized findings in the JSON format required by the review rubric.'
 
-codex_args=(exec -c model=gpt-6-sol -c model_reasoning_effort=xhigh
+codex_args=(exec -c model=gpt-6-sol -c model_reasoning_effort=high
   --enable cli_daybreak -c daybreak=true
   -c "model_instructions_file=$rubric"
   --sandbox workspace-write -c approval_policy=never -c web_search=disabled

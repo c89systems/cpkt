@@ -59,7 +59,7 @@ export -f git exec fail
 normal=$(bash "$runner" --base main --output-last-message 'review result.json' 2>&1)
 [[ $normal == *'scope=normal default_branch=main default_tip=default-tip comparison=merge-base'* ]] ||
   fail 'normal review did not use the merge base with the resolved branch'
-for setting in $'\nexec\n' 'model=gpt-6-sol' 'model_reasoning_effort=xhigh' \
+for setting in $'\nexec\n' 'model=gpt-6-sol' $'\nmodel_reasoning_effort=high\n' \
   $'\n--enable\ncli_daybreak\n' 'daybreak=true' 'model_instructions_file=' \
   'references/upstream-codex/rubric.md' $'\n--sandbox\nworkspace-write\n' \
   $'\n--output-last-message\nreview result.json\n' 'git diff merge-base --'; do
