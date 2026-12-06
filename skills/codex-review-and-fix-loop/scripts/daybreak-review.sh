@@ -74,7 +74,8 @@ printf -v prompt '%s\n' \
 codex_args=(exec -c model=gpt-6-sol -c model_reasoning_effort=high
   --enable cli_daybreak -c daybreak=true
   -c "model_instructions_file=$rubric"
-  --sandbox workspace-write -c approval_policy=never -c web_search=disabled
+  --sandbox workspace-write -c sandbox_workspace_write.network_access=true
+  -c approval_policy=never -c web_search=disabled
   --disable multi_agent --disable multi_agent_v2)
 if [[ -n $review_result ]]; then
   codex_args+=(--output-last-message "$review_result")
